@@ -131,7 +131,6 @@ export async function orderRoutes(app: FastifyInstance) {
         // Side effects
         if (toStatus === 'READY') {
           await markQueued(db, id);
-          // TODO: enqueue dispatch job
         }
 
         if (toStatus === 'ACCEPTED') {
@@ -161,6 +160,12 @@ export async function orderRoutes(app: FastifyInstance) {
 
         return updated;
       });
+
+      // Enqueue dispatch after commit
+      if (toStatus === 'READY') {
+        const { enqueueDispatchTick } = await import('../dispatch/queue.js');
+        await enqueueDispatchTick(id);
+      }
 
       reply.send(toOrderJson(updated));
     }
