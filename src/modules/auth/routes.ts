@@ -120,4 +120,13 @@ export async function authRoutes(app: FastifyInstance) {
       },
     });
   });
+
+  // Eval actors endpoint
+  if (config.ENABLE_EVAL_ENDPOINTS) {
+    app.post('/api/eval/actors', async (request, reply) => {
+      const { createEvalActors } = await import('./eval.js');
+      const result = await createEvalActors(pool, config, request.body as any);
+      reply.code(201).send(result);
+    });
+  }
 }
