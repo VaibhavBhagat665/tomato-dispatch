@@ -1,0 +1,45 @@
+databases:
+  - name: tomato-db
+    plan: free
+    databaseName: tomato
+    user: tomato
+
+services:
+  - type: keyvalue
+    name: tomato-kv
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
+  - type: web
+    name: tomato-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: ROLE
+        value: all
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=384"
+      - key: WORKER_CONCURRENCY
+        value: "4"
+      - key: PG_POOL_MAX
+        value: "8"
+      - key: ENABLE_EVAL_ENDPOINTS
+        value: "1"
+      - key: WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: tomato-kv
+          property: connectionString
