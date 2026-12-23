@@ -22,6 +22,13 @@ async function main() {
     app.decorate('redis', redis);
     app.decorate('config', config);
 
+    // Register routes
+    const { authRoutes } = await import('./modules/auth/routes.js');
+    const { orderRoutes } = await import('./modules/orders/routes.js');
+    
+    await app.register(authRoutes);
+    await app.register(orderRoutes);
+
     // Start server
     await app.listen({ port: config.PORT, host: '0.0.0.0' });
 

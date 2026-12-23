@@ -115,5 +115,10 @@ export function buildApp(config: Config) {
     });
   });
 
+  // Register routes (will be added by main.ts)
+  app.register(async (instance) => {
+    // Routes placeholder - will be imported and registered
+  }, { prefix: '' });
+
   return app;
 }
