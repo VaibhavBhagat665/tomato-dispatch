@@ -162,4 +162,40 @@ export async function riderRoutes(app: FastifyInstance) {
       reply.send({ offers: result });
     }
   );
+
+  // Accept offer
+  app.post(
+    '/api/riders/:id/offers/:offerId/accept',
+    { preHandler: [authenticate(config), requireRole('rider')] },
+    async (request, reply) => {
+      const { id, offerId } = request.params as { id: string; offerId: string };
+
+      if (request.user!.id !== id) {
+        throw forbidden('Can only accept your own offers');
+      }
+
+      const { acceptOffer } = await import('../dispatch/offers.js');
+      const result = await acceptOffer(pool, id, offerId, request.user!);
+
+      reply.send(result);
+    }
+  );
+
+  // Decline offer
+  app.post(
+    '/api/riders/:id/offers/:offerId/decline',
+    { preHandler: [authenticate(config), requireRole('rider')] },
+    async (request, reply) => {
+      const { id, offerId } = request.params as { id: string; offerId: string };
+
+      if (request.user!.id !== id) {
+        throw forbidden('Can only decline your own offers');
+      }
+
+      const { declineOffer } = await import('../dispatch/offers.js');
+      await declineOffer(pool, id, offerId, request.user!);
+
+      reply.send({ offer_id: offerId, status: 'DECLINED' });
+    }
+  );
 }
