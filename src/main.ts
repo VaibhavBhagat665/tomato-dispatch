@@ -28,12 +28,14 @@ async function main() {
     const { paymentRoutes } = await import('./modules/payments/routes.js');
     const { riderRoutes } = await import('./modules/riders/routes.js');
     const { adminRoutes } = await import('./modules/admin/routes.js');
+    const { trackingRoutes } = await import('./modules/tracking/routes.js');
     
     await app.register(authRoutes);
     await app.register(orderRoutes);
     await app.register(paymentRoutes);
     await app.register(riderRoutes);
     await app.register(adminRoutes);
+    await app.register(trackingRoutes);
 
     // Start dispatch worker if ROLE includes worker
     let dispatchWorker: any = null;
