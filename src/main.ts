@@ -25,9 +25,13 @@ async function main() {
     // Register routes
     const { authRoutes } = await import('./modules/auth/routes.js');
     const { orderRoutes } = await import('./modules/orders/routes.js');
+    const { paymentRoutes } = await import('./modules/payments/routes.js');
+    const { riderRoutes } = await import('./modules/riders/routes.js');
     
     await app.register(authRoutes);
     await app.register(orderRoutes);
+    await app.register(paymentRoutes);
+    await app.register(riderRoutes);
 
     // Start server
     await app.listen({ port: config.PORT, host: '0.0.0.0' });
