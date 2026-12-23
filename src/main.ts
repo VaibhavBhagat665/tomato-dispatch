@@ -33,6 +33,23 @@ async function main() {
     await app.register(paymentRoutes);
     await app.register(riderRoutes);
 
+    // Start dispatch worker if ROLE includes worker
+    let dispatchWorker: any = null;
+    let sweeperInterval: NodeJS.Timeout | null = null;
+    
+    if (config.ROLE === 'all' || config.ROLE === 'worker') {
+      const { createDispatchQueue, startDispatchWorker, enqueueDispatchTick } = await import('./modules/dispatch/queue.js');
+      const { createDispatchProcessor } = await import('./modules/dispatch/worker.js');
+      const { startDispatchSweeper } = await import('./modules/dispatch/worker.js');
+
+      createDispatchQueue(redis, config);
+      const processor = createDispatchProcessor(pool, redis, config);
+      dispatchWorker = await startDispatchWorker(redis, config, processor);
+      sweeperInterval = await startDispatchSweeper(pool, redis, config, enqueueDispatchTick);
+      
+      console.log('✓ Dispatch worker started');
+    }
+
     // Start server
     await app.listen({ port: config.PORT, host: '0.0.0.0' });
 
@@ -44,6 +61,8 @@ async function main() {
     const shutdown = async (signal: string) => {
       console.log(`\n${signal} received, shutting down gracefully...`);
       try {
+        if (sweeperInterval) clearInterval(sweeperInterval);
+        if (dispatchWorker) await dispatchWorker.close();
         await app.close();
         await pool.end();
         redis.disconnect();
