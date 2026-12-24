@@ -40,18 +40,22 @@ async function main() {
     // Start dispatch worker if ROLE includes worker
     let dispatchWorker: any = null;
     let sweeperInterval: NodeJS.Timeout | null = null;
+    let reaperInterval: NodeJS.Timeout | null = null;
     
     if (config.ROLE === 'all' || config.ROLE === 'worker') {
       const { createDispatchQueue, startDispatchWorker, enqueueDispatchTick } = await import('./modules/dispatch/queue.js');
       const { createDispatchProcessor } = await import('./modules/dispatch/worker.js');
       const { startDispatchSweeper } = await import('./modules/dispatch/worker.js');
+      const { startOfflineReaper } = await import('./modules/riders/reaper.js');
 
       createDispatchQueue(redis, config);
       const processor = createDispatchProcessor(pool, redis, config);
       dispatchWorker = await startDispatchWorker(redis, config, processor);
       sweeperInterval = await startDispatchSweeper(pool, redis, config, enqueueDispatchTick);
+      reaperInterval = await startOfflineReaper(pool, redis, config);
       
       console.log('✓ Dispatch worker started');
+      console.log('✓ Offline reaper started');
     }
 
     // Start server
@@ -66,6 +70,7 @@ async function main() {
       console.log(`\n${signal} received, shutting down gracefully...`);
       try {
         if (sweeperInterval) clearInterval(sweeperInterval);
+        if (reaperInterval) clearInterval(reaperInterval);
         if (dispatchWorker) await dispatchWorker.close();
         await app.close();
         await pool.end();
