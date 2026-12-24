@@ -14,6 +14,22 @@ async function main() {
     await runMigrations(pool);
     console.log('✓ Migrations complete');
 
+    // Bootstrap admin user
+    if (config.ADMIN_PASSWORD) {
+      const { hashPassword } = await import('./common/auth.js');
+      const { uuidv7 } = await import('./common/ids.js');
+      const passwordHash = await hashPassword(config.ADMIN_PASSWORD);
+      const adminId = uuidv7();
+      
+      await pool.query(
+        `INSERT INTO users (id, role, name, email, password_hash)
+         VALUES ($1, 'admin', 'Admin', $2, $3)
+         ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
+        [adminId, config.ADMIN_EMAIL, passwordHash]
+      );
+      console.log('✓ Admin user ready');
+    }
+
     // Build app
     const app = buildApp(config);
 
