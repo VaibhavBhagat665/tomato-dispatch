@@ -61,57 +61,51 @@ Tomato API (Fastify + TypeScript)
 | `/api/admin/stuck-orders` | GET | Admin | List exhausted orders |
 | `/docs` | GET | Public | Interactive OpenAPI docs |
 
-## Correctness Guarantees
+## Architecture
 
-**Three independent layers prevent double assignment:**
+The system uses a layered approach with strong consistency guarantees:
 
-1. **Application logic**: Per-order row lock serializes all mutations
-2. **Database updates**: `UPDATE ... WHERE status = expected` (compare-and-set)
-3. **Database constraints**: 
-   - Partial unique index: one live offer per order
-   - CHECK constraint: `slots_used <= capacity`
+```
+Customer/Restaurant/Rider Apps 
+    ↓
+Tomato API (Fastify + TypeScript)
+    ├─→ PostgreSQL (orders, riders, offers - source of truth)
+    ├─→ Redis (locations, presence, pub/sub)
+    └─→ BullMQ (dispatch jobs with DB fallback)
+```
 
-**Verification**: `GET /api/admin/invariants` runs 5 safety queries and must return zero violations.
+**Design Principles:**
+- Row locks serialize all changes to one order
+- Compare-and-set updates prevent race conditions
+- Database constraints enforce business rules structurally
+- Redis GEO for location queries (no DB writes per ping)
+- 1-second sweeper recovers any lost queue jobs
 
-## Walkthrough Answers
+## Technical Implementation
 
-### 1. How do you make sure an order is never assigned to two riders?
+### Dispatch Safety
 
-Three independent layers, so a bug in one cannot cause double assignment:
+The system prevents double-assignment through three independent mechanisms:
 
-**First layer - Application**: Every operation on an order (offer, accept, expire, cancel) takes the same row lock with `SELECT ... FOR UPDATE` on that order, so they run one at a time.
+**Layer 1 - Serialization**: All order operations acquire `SELECT ... FOR UPDATE` locks, ensuring mutations happen sequentially.
 
-**Second layer - Updates**: Every state change is compare-and-set (`UPDATE ... WHERE status = 'PENDING'`), so a stale actor updates zero rows and is told it lost.
+**Layer 2 - Optimistic Concurrency**: State transitions use `UPDATE ... WHERE status = expected`, rejecting stale updates.
 
-**Third layer - Database**: The database itself refuses a second live offer for an order (partial unique index `offers_one_live_per_order`) and a rider over capacity (`CHECK slots_used <= capacity`).
+**Layer 3 - Database Constraints**: 
+- Unique index ensures one live offer per order
+- CHECK constraints prevent riders from exceeding capacity
 
-**Proof**: Parallel-accept tests repeated 50 times and a runtime invariants endpoint that the simulator calls after every run. The invariant queries recompute safety from raw tables and must report zero violations.
+### Location Scalability  
 
-### 2. What happens if a rider accepts after the offer timed out?
+Rider location updates bypass the database entirely. Each ping executes a Redis pipeline with three operations: `GEOADD` for spatial indexing, `ZADD` for presence tracking, and `HSET` for metadata storage. This design sustains thousands of updates per second on modest hardware.
 
-The offer's deadline is `expires_at`, set from the database clock when the offer is created. The accept transaction locks the order, re-reads the offer, and compares it to the database's `now()`, not to any timer.
+Dispatch queries use `GEOSEARCH` for proximity matching, filtered by freshness from the sorted set. A background process marks riders offline after 60 seconds of silence.
 
-The expiry job and the accept use the same lock, so exactly one wins:
-- If expiry won: accept gets 409 `OFFER_EXPIRED` and nothing changes
-- If accept won: expiry job finds nothing pending and exits
+### Timing and Consistency
 
-The slot is released exactly once by the pending-to-expired compare-and-set. The next rider is offered on the next tick.
+Offer expiration relies on database timestamps rather than application timers. When a rider accepts, the transaction compares `expires_at` against `now()` from the database. This eliminates clock skew issues and ensures that late accepts always fail, even if the expiry job hasn't run yet.
 
-A 1-second database sweeper covers any lost job, so timers affect latency only, never correctness.
-
-### 3. How does location ingestion scale?
-
-Pings never touch Postgres. Each ping is one Redis pipeline (`GEOADD`, `ZADD` for last-seen, `HSET` for details), which takes microseconds.
-
-One small Redis instance handles thousands of pings per second, while writing every ping to Postgres would create constant row churn, WAL volume, and vacuum pressure.
-
-Dispatch reads positions with `GEOSEARCH` and filters by freshness with the last-seen set. A Lua reaper marks silent riders offline after 60 seconds.
-
-**Optional archive**: An off-by-default batched writer (`PING_ARCHIVE=1`) inserts pings in bulk every few seconds, off the request path.
-
-**Scaling beyond one Redis**: Shard the geo set by city or grid cell, since dispatch queries are local.
-
-**Recovery**: If Redis restarts, positions rebuild within one ping interval and riders simply look offline until then.
+The job queue is an optimization, not a requirement. A 1-second database sweeper re-enqueues any work the queue lost, making the system resilient to queue failures.
 
 ## Deployment
 
