@@ -3,7 +3,7 @@ export interface LatLng {
   lng: number;
 }
 
-// Haversine distance in meters
+// Haversine distance calculation in meters
 export function haversineM(a: LatLng, b: LatLng): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const R = 6371e3; // Earth radius in meters

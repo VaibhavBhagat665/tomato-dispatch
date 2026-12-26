@@ -6,7 +6,7 @@ import { haversineM } from '../../common/geo.js';
 
 export interface Candidate {
   riderId: string;
-  distM: number;
+  distM: number;  // Distance in meters
   lat?: number;
   lng?: number;
 }

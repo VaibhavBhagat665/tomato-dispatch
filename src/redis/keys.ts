@@ -1,6 +1,6 @@
 export const redisKeys = {
-  geoRiders: 'geo:riders',
-  seenRiders: 'seen:riders',
+  geoRiders: 'geo:riders',           // Geospatial index of active riders
+  seenRiders: 'seen:riders',         // Last-seen timestamp tracker
   riderLoc: (riderId: string) => `rider:${riderId}:loc`,
   riderActive: (riderId: string) => `rider:${riderId}:active`,
   pingsBuf: 'pings:buf',

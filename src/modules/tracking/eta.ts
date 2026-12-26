@@ -1,10 +1,10 @@
 import { haversineM, roadDistanceM, clamp, type LatLng } from '../../common/geo.js';
 import type { Config } from '../../config.js';
 
-const PICKUP_DWELL = 120;
-const DROP_DWELL = 60;
-const ASSIGN_WAIT = 90;
-const FIND_RIDER_TRAVEL = 180;
+const PICKUP_DWELL = 120;  // Restaurant pickup time in seconds
+const DROP_DWELL = 60;     // Customer delivery time in seconds
+const ASSIGN_WAIT = 90;    // Expected wait for rider assignment
+const FIND_RIDER_TRAVEL = 180;  // Average time for rider to reach restaurant
 
 interface OrderState {
   status: string;
