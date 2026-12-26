@@ -89,6 +89,46 @@ Tomato API (Fastify + TypeScript)
 
 **Verification**: `GET /api/admin/invariants` runs 5 safety queries and must return zero violations.
 
+## Walkthrough Answers
+
+### 1. How do you make sure an order is never assigned to two riders?
+
+Three independent layers, so a bug in one cannot cause double assignment:
+
+**First layer - Application**: Every operation on an order (offer, accept, expire, cancel) takes the same row lock with `SELECT ... FOR UPDATE` on that order, so they run one at a time.
+
+**Second layer - Updates**: Every state change is compare-and-set (`UPDATE ... WHERE status = 'PENDING'`), so a stale actor updates zero rows and is told it lost.
+
+**Third layer - Database**: The database itself refuses a second live offer for an order (partial unique index `offers_one_live_per_order`) and a rider over capacity (`CHECK slots_used <= capacity`).
+
+**Proof**: Parallel-accept tests repeated 50 times and a runtime invariants endpoint that the simulator calls after every run. The invariant queries recompute safety from raw tables and must report zero violations.
+
+### 2. What happens if a rider accepts after the offer timed out?
+
+The offer's deadline is `expires_at`, set from the database clock when the offer is created. The accept transaction locks the order, re-reads the offer, and compares it to the database's `now()`, not to any timer.
+
+The expiry job and the accept use the same lock, so exactly one wins:
+- If expiry won: accept gets 409 `OFFER_EXPIRED` and nothing changes
+- If accept won: expiry job finds nothing pending and exits
+
+The slot is released exactly once by the pending-to-expired compare-and-set. The next rider is offered on the next tick.
+
+A 1-second database sweeper covers any lost job, so timers affect latency only, never correctness.
+
+### 3. How does location ingestion scale?
+
+Pings never touch Postgres. Each ping is one Redis pipeline (`GEOADD`, `ZADD` for last-seen, `HSET` for details), which takes microseconds.
+
+One small Redis instance handles thousands of pings per second, while writing every ping to Postgres would create constant row churn, WAL volume, and vacuum pressure.
+
+Dispatch reads positions with `GEOSEARCH` and filters by freshness with the last-seen set. A Lua reaper marks silent riders offline after 60 seconds.
+
+**Optional archive**: An off-by-default batched writer (`PING_ARCHIVE=1`) inserts pings in bulk every few seconds, off the request path.
+
+**Scaling beyond one Redis**: Shard the geo set by city or grid cell, since dispatch queries are local.
+
+**Recovery**: If Redis restarts, positions rebuild within one ping interval and riders simply look offline until then.
+
 ## Deployment
 
 ### Render (Free Tier)
