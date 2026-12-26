@@ -63,7 +63,6 @@ export function buildApp(config: Config) {
     }
   });
 
-  // Error handler
   app.setErrorHandler((error, request, reply) => {
     const requestId = request.id;
 
@@ -79,7 +78,7 @@ export function buildApp(config: Config) {
       return;
     }
 
-    // Validation errors
+    // Validation errors from Zod
     if (error.validation) {
       reply.code(400).send({
         error: {
@@ -92,7 +91,7 @@ export function buildApp(config: Config) {
       return;
     }
 
-    // Log unexpected errors
+    // Log unexpected errors for debugging
     request.log.error(error);
 
     reply.code(500).send({
