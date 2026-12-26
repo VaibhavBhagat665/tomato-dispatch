@@ -3,8 +3,8 @@ import type { Config } from '../../config.js';
 import type Redis from 'ioredis';
 
 export interface DispatchJob {
-  orderId?: string;
-  offerId?: string;
+  orderId?: string;   // For tick jobs
+  offerId?: string;   // For expiry jobs
 }
 
 let dispatchQueue: Queue<DispatchJob> | null = null;

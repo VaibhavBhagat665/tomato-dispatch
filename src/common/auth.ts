@@ -7,11 +7,11 @@ import type { Config } from '../config.js';
 const scryptAsync = promisify(scrypt);
 
 export interface JwtPayload {
-  sub: string;
+  sub: string;  // User ID
   role: 'customer' | 'restaurant' | 'rider' | 'admin';
   name: string;
-  iat: number;
-  exp: number;
+  iat: number;  // Issued at timestamp
+  exp: number;  // Expiration timestamp
 }
 
 export interface User {

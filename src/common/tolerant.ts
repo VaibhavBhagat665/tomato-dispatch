@@ -1,6 +1,6 @@
 import { badRequest } from './errors.js';
 
-// Convert camelCase to snake_case recursively
+// Convert camelCase keys to snake_case recursively for input normalization
 export function toSnakeCase(obj: any): any {
   if (obj === null || obj === undefined) return obj;
   if (Array.isArray(obj)) return obj.map(toSnakeCase);

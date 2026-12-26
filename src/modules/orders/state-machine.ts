@@ -1,6 +1,7 @@
 export type Status = 'PLACED' | 'ACCEPTED' | 'READY' | 'PICKED_UP' | 'DELIVERED' | 'CANCELLED';
 export type Role = 'customer' | 'restaurant' | 'rider' | 'admin';
 
+// Transition rules: from -> to -> allowed roles
 export const TRANSITIONS: Record<Status, Partial<Record<Status, { roles: Role[] }>>> = {
   PLACED: {
     ACCEPTED: { roles: ['restaurant', 'admin'] },
