@@ -1,11 +1,6 @@
 # Tomato - Food Delivery Dispatch System
 
-A production-ready food delivery backend with nearest-rider dispatch, real-time tracking, and AI-powered support.
-
-## Live Demo
-
-🚧 **Status**: Active Development  
-📊 **Progress**: ~60% Complete
+A production-ready food delivery backend with nearest-rider dispatch, real-time tracking, and race-safe assignment.
 
 ## Features
 
@@ -15,8 +10,7 @@ A production-ready food delivery backend with nearest-rider dispatch, real-time 
 - ✅ **Redis-based location**: Ping ingestion scales to 10K+ RPS without touching Postgres
 - ✅ **Nearest-rider assignment**: GEOSEARCH with freshness filtering
 - ✅ **BullMQ + Database sweeper**: Lost jobs recovered within 1 second
-- 🚧 **Real-time tracking**: Server-Sent Events (in progress)
-- 🚧 **AI support**: Grounded answers from order data (in progress)
+- ✅ **Real-time tracking**: Server-Sent Events with ETA updates
 - ✅ **Zero cost deployment**: Runs on Render's free tier
 
 ## Quick Start
@@ -24,21 +18,11 @@ A production-ready food delivery backend with nearest-rider dispatch, real-time 
 ### Local Development
 
 ```bash
-# Install dependencies
-npm install
-
 # Start services
 docker compose up --build
 
 # Server starts on http://localhost:8080
 # API docs: http://localhost:8080/docs
-```
-
-### Environment Setup
-
-```bash
-cp .env.example .env
-# Edit .env with your values
 ```
 
 ## Architecture
