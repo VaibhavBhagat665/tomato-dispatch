@@ -12,8 +12,8 @@ class ClientWrapper implements DbClient {
   constructor(private client: PgClient) {}
 
   async query<T = any>(text: string, values?: any[]) {
-    const result = await this.client.query<T>(text, values);
-    return { rows: result.rows, rowCount: result.rowCount ?? 0 };
+    const result = await this.client.query(text, values);
+    return { rows: result.rows as T[], rowCount: result.rowCount ?? 0 };
   }
 
   async one<T = any>(text: string, values?: any[]): Promise<T> {

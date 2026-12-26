@@ -79,12 +79,12 @@ export function buildApp(config: Config) {
     }
 
     // Validation errors from Zod
-    if (error.validation) {
+    if (error && typeof error === 'object' && 'validation' in error) {
       reply.code(400).send({
         error: {
           code: 'VALIDATION_ERROR',
           message: 'Validation failed',
-          details: error.validation,
+          details: (error as any).validation,
         },
         request_id: requestId,
       });
@@ -97,7 +97,7 @@ export function buildApp(config: Config) {
     reply.code(500).send({
       error: {
         code: 'INTERNAL',
-        message: config.NODE_ENV === 'production' ? 'Internal server error' : error.message,
+        message: config.NODE_ENV === 'production' ? 'Internal server error' : (error as any)?.message || 'Unknown error',
       },
       request_id: requestId,
     });

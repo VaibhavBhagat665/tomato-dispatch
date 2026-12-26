@@ -40,7 +40,7 @@ export async function orderRoutes(app: FastifyInstance) {
     },
     async (request, reply) => {
       const idempotencyKey = request.headers['idempotency-key'] as string | undefined;
-      const body = { ...request.body, idempotency_key: idempotencyKey };
+      const body = Object.assign({}, request.body, { idempotency_key: idempotencyKey });
 
       const order = await withTx(pool, async (db) => {
         return await createOrder(db, body, request.user!, config);

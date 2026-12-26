@@ -24,7 +24,7 @@ export interface User {
 // Password hashing
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
-  const derived = (await scryptAsync(password, salt, 64, { N: 16384, r: 8, p: 1 })) as Buffer;
+  const derived = (await scryptAsync(password, salt, 64)) as Buffer;
   return `scrypt$16384$${salt.toString('hex')}$${derived.toString('hex')}`;
 }
 
@@ -34,7 +34,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
   const salt = Buffer.from(saltHex, 'hex');
   const expectedHash = Buffer.from(hashHex, 'hex');
-  const derived = (await scryptAsync(password, salt, 64, { N: parseInt(N), r: 8, p: 1 })) as Buffer;
+  const derived = (await scryptAsync(password, salt, 64)) as Buffer;
 
   if (derived.length !== expectedHash.length) return false;
   return timingSafeEqual(derived, expectedHash);
@@ -59,7 +59,12 @@ export async function verifyToken(token: string, config: Config): Promise<JwtPay
   try {
     const secret = new TextEncoder().encode(config.JWT_SECRET);
     const { payload } = await jwtVerify(token, secret);
-    return payload as JwtPayload;
+    
+    if (!payload.role || !payload.name) {
+      throw unauth('UNAUTHENTICATED', 'Invalid token payload');
+    }
+    
+    return payload as unknown as JwtPayload;
   } catch (err) {
     throw unauth('UNAUTHENTICATED', 'Invalid or expired token');
   }

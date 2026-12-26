@@ -17,6 +17,7 @@ interface Order {
   drop_lng: number;
   dispatch_cycle: number;
   surge_multiplier: number;
+  created_at: Date;
 }
 
 export async function dispatchTick(
